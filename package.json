@@ -1,0 +1,23 @@
+{
+  "name": "koi-canal",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "npm run dev -w @koi/web",
+    "build": "npm run build -w @koi/web",
+    "start": "npm run start -w @koi/web",
+    "test": "vitest run",
+    "typecheck": "next typegen apps/web && tsc -p packages/engine && tsc -p apps/web"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

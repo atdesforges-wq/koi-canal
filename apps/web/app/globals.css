@@ -1,0 +1,166 @@
+:root {
+  --ink: #14313f;
+  --sand: #cdd5bd;
+  --rake: #b7c2a5;
+  --stone: #f1f0df;
+  --water: #1f5a75;
+  --koi: #e4492b;
+  --soft: #405a60;
+  --display: "Dela Gothic One", sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; }
+
+body {
+  background: var(--sand);
+  color: var(--ink);
+  font: 1rem/1.45 "Hanken Grotesk Variable", system-ui, sans-serif;
+}
+
+h1, h2 { font-family: var(--display); font-weight: 400; line-height: 1.05; text-wrap: balance; }
+
+button, input { font: inherit; color: inherit; }
+
+button {
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--stone);
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+button:hover:not(:disabled) { background: #fff; }
+button:active:not(:disabled) { transform: translateY(1px); }
+button:disabled { cursor: default; opacity: 0.5; }
+button.main { background: var(--ink); color: var(--stone); padding: 0 1.5rem; }
+button.main:hover:not(:disabled) { background: var(--water); }
+:focus-visible { outline: 3px solid var(--koi); outline-offset: 2px; }
+
+/* Phones and upright tablets: tally, board, list from top to bottom. */
+.garden {
+  --board: min(100vw, calc((100dvh - 11rem) * 21 / 22), 46rem);
+  min-height: 100dvh;
+  padding: max(0.75rem, env(safe-area-inset-top)) 0 max(1.5rem, env(safe-area-inset-bottom));
+  display: grid;
+  justify-content: center;
+  align-content: start;
+  grid-template-columns: var(--board);
+  gap: 0.75rem;
+}
+.masthead, .scores { padding-inline: 1rem; }
+.masthead { display: grid; gap: 0.6rem; }
+h1 { font-size: 1.5rem; }
+
+.tally { display: flex; gap: 1.75rem; }
+.tally div { display: flex; flex-direction: column; }
+.tally dt { font-size: 0.85rem; color: var(--soft); }
+.tally dd { margin: 0; font: 400 1.35rem/1.1 var(--display); }
+
+.row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 1rem; }
+.lives { display: flex; gap: 0.6rem; min-height: 2rem; margin-left: 0.5rem; }
+.lives svg { height: 2rem; transform: rotate(38deg); }
+.controls { display: flex; gap: 0.5rem; }
+
+.board { position: relative; display: grid; place-items: center; }
+.board canvas { display: block; width: 100%; aspect-ratio: 21 / 22; }
+.board > :not(canvas) { position: absolute; }
+
+.card {
+  width: min(24rem, calc(100% - 2rem));
+  padding: 1.4rem;
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  background: var(--sand);
+  border: 3px solid var(--ink);
+  border-radius: 1.4rem;
+  box-shadow: inset 0 0 0 5px var(--stone);
+}
+.card h2 { font-size: 1.7rem; }
+.card .hint { font-size: 0.9rem; color: var(--soft); }
+.card form { display: grid; gap: 0.35rem; width: 100%; }
+.card label { font-weight: 650; }
+.field { display: flex; gap: 0.5rem; }
+.field input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0 0.8rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.7rem;
+  background: #fff;
+}
+.error { color: #9c2410; font-weight: 600; }
+.hint.touch { display: none; }
+@media (pointer: coarse) {
+  .hint.touch { display: block; }
+  .hint.keys { display: none; }
+}
+
+.sign {
+  top: 47.7%;
+  transform: translateY(-50%);
+  padding: 0.35rem 1rem;
+  background: var(--koi);
+  color: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 0.5rem;
+  font: 400 clamp(1rem, 3.5vw, 1.4rem) / 1.2 var(--display);
+}
+
+.scores h2 { font-size: 1.1rem; margin-bottom: 0.5rem; }
+.scores ol { list-style: none; padding: 0; counter-reset: place; }
+.scores li {
+  counter-increment: place;
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.4rem 0;
+  border-bottom: 2px solid var(--rake);
+}
+.scores li::before { content: counter(place); width: 1.4rem; color: var(--soft); font-variant-numeric: tabular-nums; }
+.scores .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scores .points { font-weight: 700; font-variant-numeric: tabular-nums; }
+.scores .mine { color: #9c2410; font-weight: 700; }
+
+/* While playing, every touch steers, and nothing sits below the board to scroll to. */
+.active { touch-action: none; user-select: none; -webkit-user-select: none; overscroll-behavior: none; }
+
+@media (max-width: 899px), (max-aspect-ratio: 11/10) {
+  .active .scores { display: none; }
+}
+
+/* Wide screens: the board fills the height, with everything else beside it. */
+@media (min-width: 900px) and (min-aspect-ratio: 11/10) {
+  .garden {
+    --board: min(calc((100dvh - 2.5rem) * 21 / 22), 58vw);
+    grid-template-columns: 17rem var(--board);
+    grid-template-rows: auto 1fr;
+    column-gap: 2.5rem;
+    row-gap: 2rem;
+    padding: 1.25rem;
+    align-content: center;
+  }
+  .board { grid-column: 2; grid-row: 1 / 3; }
+  .masthead, .scores { padding-inline: 0; }
+  .masthead { gap: 1.25rem; padding-top: 1rem; }
+  h1 { font-size: 3.4rem; }
+  .tally { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .tally div:first-child { grid-column: 1 / 3; }
+  .tally div:first-child dd { font-size: 2.6rem; }
+}
+
+/* Phones on their side */
+@media (max-height: 520px) and (min-aspect-ratio: 11/10) {
+  .garden {
+    --board: calc((100dvh - 1rem) * 21 / 22);
+    grid-template-columns: minmax(12rem, 17rem) var(--board);
+    padding: 0.5rem max(0.5rem, env(safe-area-inset-right)) 0.5rem max(0.5rem, env(safe-area-inset-left));
+  }
+  .board { grid-column: 2; grid-row: 1 / 3; }
+  .masthead { padding-inline: 0; align-content: start; }
+  .tally { gap: 1rem; }
+  .scores { padding-inline: 0; }
+  .card { gap: 0.6rem; padding: 1rem; }
+}
