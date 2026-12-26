@@ -3,7 +3,7 @@ import {
   type Game, type GameEvent, type Swimmer, type Turtle, type TurtleName,
 } from "@koi/engine";
 import {
-  ClipOp, FilterMode, MipmapMode, PaintStyle, Skia, StrokeCap, StrokeJoin, createPicture,
+  ClipOp, FilterMode, MipmapMode, PaintStyle, Skia, StrokeCap, StrokeJoin,
   type SkCanvas, type SkColor, type SkFont, type SkImage, type SkPath, type SkPathBuilder, type SkPicture,
 } from "@shopify/react-native-skia";
 
@@ -113,7 +113,9 @@ class Pen {
 function pathOf(build: (path: SkPathBuilder) => void): SkPath {
   const builder = Skia.PathBuilder.Make();
   build(builder);
-  return builder.detach();
+  const path = builder.detach();
+  builder.dispose();
+  return path;
 }
 
 export class Scene {
@@ -137,6 +139,10 @@ export class Scene {
     this.pixelRatio = pixelRatio;
   }
 
+  get size(): number {
+    return this.width;
+  }
+
   /** Call just before game.step(), so that frames between steps can be drawn smoothly. */
   remember(game: Game): void {
     this.before.clear();
@@ -155,35 +161,41 @@ export class Scene {
     }
   }
 
-  /** `alpha` is how far (0..1) the clock is between the last step and the next one. */
+  /**
+   * `alpha` is how far (0..1) the clock is between the last step and the next one.
+   * The caller disposes of the picture.
+   */
   draw(game: Game, alpha: number, now: number): SkPicture {
     const height = (this.width * ROWS) / COLS;
-    return createPicture((canvas) => {
-      const pen = (this.pen ??= new Pen(canvas));
-      pen.canvas = canvas;
-      pen.alpha = 1;
-      const scale = this.width / COLS;
-      canvas.scale(scale, scale);
-      canvas.translate(0.5, 0.5);
-      this.drawPond(pen, game.maze);
-      this.drawFood(pen, game, now);
-      if (game.treatTicks > 0) this.drawDragonfly(pen, TREAT_SPOT, now, game.treatTicks);
+    const recorder = Skia.PictureRecorder();
+    const canvas = recorder.beginRecording(Skia.XYWHRect(0, 0, this.width, height));
+    const pen = (this.pen ??= new Pen(canvas));
+    pen.canvas = canvas;
+    pen.alpha = 1;
+    const scale = this.width / COLS;
+    canvas.scale(scale, scale);
+    canvas.translate(0.5, 0.5);
+    this.drawPond(pen, game.maze);
+    this.drawFood(pen, game, now);
+    if (game.treatTicks > 0) this.drawDragonfly(pen, TREAT_SPOT, now, game.treatTicks);
 
-      if (game.phase !== "cleared") {
-        for (const t of game.turtles) {
-          const p = this.at(t, alpha);
-          this.acrossEdge(p, (q) => this.drawTurtle(pen, t, q, game, now));
-        }
+    if (game.phase !== "cleared") {
+      for (const t of game.turtles) {
+        const p = this.at(t, alpha);
+        this.acrossEdge(p, (q) => this.drawTurtle(pen, t, q, game, now));
       }
-      const koi = this.at(game.koi, alpha);
-      this.follow(koi);
-      if (game.phase !== "over") {
-        pen.alpha = game.phase === "caught" ? Math.max(0, game.phaseTicks / 100) : 1;
-        this.acrossEdge(koi, (q) => this.drawKoi(pen, game, q.x - koi.x, now));
-        pen.alpha = 1;
-      }
-      this.drawEffects(pen, now);
-    }, Skia.XYWHRect(0, 0, this.width, height));
+    }
+    const koi = this.at(game.koi, alpha);
+    this.follow(koi);
+    if (game.phase !== "over") {
+      pen.alpha = game.phase === "caught" ? Math.max(0, game.phaseTicks / 100) : 1;
+      this.acrossEdge(koi, (q) => this.drawKoi(pen, game, q.x - koi.x, now));
+      pen.alpha = 1;
+    }
+    this.drawEffects(pen, now);
+    const picture = recorder.finishRecordingAsPicture();
+    recorder.dispose();
+    return picture;
   }
 
   // --- the garden -----------------------------------------------------------
@@ -202,7 +214,9 @@ export class Scene {
       canvas.translate(0.5, 0.5);
       paintPond(new Pen(canvas), maze);
       surface.flush();
+      this.pond?.dispose();
       this.pond = surface.makeImageSnapshot();
+      surface.dispose();
     }
     pen.canvas.drawImageRectOptions(
       this.pond!,
@@ -216,6 +230,7 @@ export class Scene {
     const key = `${game.seed}:${game.level}:${game.foodLeft}`;
     if (key !== this.grainsKey) {
       this.grainsKey = key;
+      this.grains?.dispose();
       this.grains = pathOf((path) => {
         for (let y = 0; y < ROWS; y++) {
           for (let x = 0; x < COLS; x++) {

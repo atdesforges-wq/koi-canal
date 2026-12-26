@@ -1,13 +1,12 @@
 import { DOWN, LEFT, RIGHT, RecordedGame, TICKS_PER_SECOND, UP, type Dir } from "@koi/engine";
 import { DelaGothicOne_400Regular } from "@expo-google-fonts/dela-gothic-one/400Regular";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Canvas, Picture, useFont } from "@shopify/react-native-skia";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { SkiaPictureView, useFont, type ISkiaViewApi } from "@shopify/react-native-skia";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo, AppState, PixelRatio, ScrollView, StyleSheet, TextInput, View, useWindowDimensions,
   type GestureResponderEvent,
 } from "react-native";
-import { useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ServerError, requestRun, saveScore, topScores, type Score } from "./api";
 import { layoutFor } from "./layout";
@@ -15,6 +14,8 @@ import { Scene, TEXT_SIZE } from "./scene";
 import { Sound } from "./sound";
 import { color, font } from "./theme";
 import { Button, Card, Lives, Words } from "./ui";
+
+declare const global: { SkiaViewApi: ISkiaViewApi };
 
 type Screen = "title" | "starting" | "playing" | "paused" | "over";
 interface Hud { score: number; lives: number; level: number; ready: boolean }
@@ -52,8 +53,7 @@ export function KoiCanal() {
   const boardHeight = (layout.board * 22) / 21;
   scene.resize(layout.board, PixelRatio.get());
   scene.font = useFont(DelaGothicOne_400Regular, TEXT_SIZE);
-  const first = useMemo(() => scene.draw(game.current, 0, 0), [scene]);
-  const picture = useSharedValue(first);
+  const canvas = useRef<SkiaPictureView>(null);
 
   const setScreen = useCallback((next: Screen) => {
     screenRef.current = next;
@@ -121,6 +121,7 @@ export function KoiCanal() {
     let last = performance.now();
     let owed = 0;
     let shown = "";
+    let still = "";
     const loop = () => {
       frame = requestAnimationFrame(loop);
       const now = performance.now();
@@ -155,11 +156,21 @@ export function KoiCanal() {
           });
         }
       }
-      picture.value = scene.draw(g, Math.min(1, owed / STEP), now);
+      const view = canvas.current;
+      if (!view) return;
+      // A paused game is drawn once for each view and size, then left alone.
+      const paused = screenRef.current === "paused" ? `${view.nativeId}:${scene.size}` : "";
+      if (paused && paused === still) return;
+      still = paused;
+      // The view keeps its own reference, so ours is let go at once. Left to the
+      // garbage collector, a picture for every frame fills the phone's memory.
+      const picture = scene.draw(g, Math.min(1, owed / STEP), now);
+      global.SkiaViewApi.setJsiProperty(view.nativeId, "picture", picture);
+      picture.dispose();
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [picture, scene, setScreen, sound]);
+  }, [scene, setScreen, sound]);
 
   // Swipes anywhere on the screen, buttons included
   const from = useRef<{ id: number; x: number; y: number } | null>(null);
@@ -221,9 +232,7 @@ export function KoiCanal() {
 
   const board = (
     <View style={{ width: layout.board, height: boardHeight }}>
-      <Canvas style={StyleSheet.absoluteFill} accessibilityLabel="The garden canals, seen from above">
-        <Picture picture={picture} />
-      </Canvas>
+      <SkiaPictureView ref={canvas} style={StyleSheet.absoluteFill} accessibilityLabel="The garden canals, seen from above" />
       <View style={styles.over} pointerEvents="box-none">
         {screen === "playing" && hud.ready && (
           <View style={[styles.sign, { top: boardHeight * 0.477 - 18 }]} pointerEvents="none">
