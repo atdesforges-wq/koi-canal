@@ -145,6 +145,7 @@ h1 { font-size: 1.5rem; }
   .board { grid-column: 2; grid-row: 1 / 3; }
   .masthead, .scores { padding-inline: 0; }
   .masthead { gap: 1.25rem; padding-top: 1rem; }
+  .lives { flex-basis: 100%; }
   h1 { font-size: 3.4rem; }
   .tally { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
   .tally div:first-child { grid-column: 1 / 3; }
@@ -160,6 +161,7 @@ h1 { font-size: 1.5rem; }
   }
   .board { grid-column: 2; grid-row: 1 / 3; }
   .masthead { padding-inline: 0; align-content: start; }
+  .lives { flex-basis: 100%; }
   .tally { gap: 1rem; }
   .scores { padding-inline: 0; }
   .card { gap: 0.6rem; padding: 1rem; }
