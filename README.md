@@ -45,11 +45,24 @@ No environment variables are needed: `PORT` (3000) and `DATA_DIR` (`/data`) are 
 | `POST /api/runs` | Starts a ranked game: `{ runId, seed, rules }` |
 | `POST /api/scores` | Takes `{ runId, name, inputs }` and returns `{ id, rank, score, scores }` |
 | `GET /api/scores` | The top ten |
+| `POST /api/scores/report` | Takes `{ id }` to report the name on a score, and returns `{ ok: true }` |
 | `GET /api/health` | 200 when the database can be opened |
 
 The client never sends a score. It sends the player's steering, and the server plays the game again from the seed it gave out and records what comes of it. That works because the engine is deterministic: integers only, its own random numbers, and 60 fixed steps a second. This stops made-up scores, though not a bot that plays well.
 
 If you change the rules in `packages/engine`, raise `RULES_VERSION`. Clients with another version still play, but their games aren't ranked.
+
+## Names on the score list
+
+The server refuses offensive names (`apps/web/lib/names.ts`). Players can report the ones that get through, and a score is hidden once three different callers have reported it. To look after the list by hand, open the app's **Terminal** in Coolify and run:
+
+```
+node scores.mjs list          # every score, the hidden and reported ones first
+node scores.mjs remove 12     # erases score 12 for good
+node scores.mjs keep 12       # puts score 12 back, and later reports don't hide it
+```
+
+The [privacy policy](https://koi.tethadam.com/privacy) describes what is stored. Change `apps/web/app/privacy/page.tsx` when that changes.
 
 ## The iPhone and iPad app
 

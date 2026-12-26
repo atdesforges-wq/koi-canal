@@ -309,6 +309,7 @@ export function KoiCanal() {
         ) : (
           <p>{scoresFailed ? "The list could not be loaded." : scores ? "No scores yet. The first one is yours to set." : "Loading the list"}</p>
         )}
+        <p className="links"><a href="/support">Support</a> <a href="/privacy">Privacy</a></p>
       </section>
     </main>
   );
