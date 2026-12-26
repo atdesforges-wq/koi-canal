@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "Koi Canal",
+    "slug": "koi-canal",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#cdd5bd",
+    "platforms": ["ios"],
+    "ios": {
+      "bundleIdentifier": "com.prettythingsonline.koicanal",
+      "supportsTablet": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 160,
+          "backgroundColor": "#cdd5bd"
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "enableBackgroundPlayback": false
+        }
+      ]
+    ],
+    "owner": "prettythingsonline",
+    "extra": {
+      "eas": {
+        "projectId": "e589b808-c3c9-4b35-8431-eeaf2a8c8f4c"
+      }
+    }
+  }
+}
