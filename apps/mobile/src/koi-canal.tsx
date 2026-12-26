@@ -177,7 +177,8 @@ export function KoiCanal() {
   const touchStart = ({ nativeEvent: t }: GestureResponderEvent) => {
     from.current = { id: t.identifier, x: t.pageX, y: t.pageY };
   };
-  const touchMove = ({ nativeEvent: t }: GestureResponderEvent) => {
+  // A quick flick may only show how far it went when the finger lifts.
+  const swipe = ({ nativeEvent: t }: GestureResponderEvent) => {
     const f = from.current;
     if (!f || t.identifier !== f.id || screenRef.current !== "playing") return;
     const dx = t.pageX - f.x;
@@ -311,7 +312,7 @@ export function KoiCanal() {
 
   const edges = { paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right };
   return (
-    <View style={styles.garden} onTouchStart={touchStart} onTouchMove={touchMove}>
+    <View style={styles.garden} onTouchStart={touchStart} onTouchMove={swipe} onTouchEnd={swipe}>
       {stacked ? (
         <ScrollView
           automaticallyAdjustKeyboardInsets
