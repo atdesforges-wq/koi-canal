@@ -55,7 +55,7 @@ export class Scene {
 
   resize(cssWidth: number, pixelRatio: number): void {
     const width = Math.max(COLS, Math.round(cssWidth * pixelRatio));
-    if (this.canvas.width === width) return;
+    if (this.canvas.width === width && this.scale === width / COLS) return;
     this.canvas.width = width;
     this.canvas.height = Math.round((width * ROWS) / COLS);
     this.scale = width / COLS;

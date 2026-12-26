@@ -17,7 +17,7 @@ export default function Support() {
 
       <h2>How to play</h2>
       <ul>
-        <li>Swipe to steer the koi. On a computer, use the arrow keys or WASD.</li>
+        <li>Swipe anywhere to steer the koi, or use the arrows under the board. On a computer, use the arrow keys or WASD.</li>
         <li>Eat every grain of rice to reach the next pond, and don’t let the turtles catch you.</li>
         <li>Eat a lotus to send the turtles into their shells. Then you can knock them home for points.</li>
       </ul>
