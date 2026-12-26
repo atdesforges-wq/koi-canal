@@ -8,8 +8,9 @@ It plays like the arcade classics, but the name, characters, mazes, art and soun
 
 | Path | What it is |
 | --- | --- |
-| `packages/engine` | All the rules, in plain TypeScript with no browser or Node code. The iOS app can use it as it is. |
+| `packages/engine` | All the rules, in plain TypeScript with no browser or Node code. Both apps use it as it is. |
 | `apps/web` | The Next.js app: canvas drawing, controls, sound, and the score API. |
+| `apps/mobile` | The iPhone and iPad app, made with Expo. |
 
 ## Run it
 
@@ -50,6 +51,16 @@ The client never sends a score. It sends the player's steering, and the server p
 
 If you change the rules in `packages/engine`, raise `RULES_VERSION`. Clients with another version still play, but their games aren't ranked.
 
-## The iOS app, later
+## The iPhone and iPad app
 
-An Expo app for iPhone and iPad would go in `apps/mobile`. It can use `@koi/engine` directly (`RecordedGame`, `steer`, `step`) and the same score API. `apps/web/lib/scene.ts` shows how everything is drawn, and needs a version for a native canvas such as React Native Skia.
+`apps/mobile` is an Expo app that plays by the same rules (`@koi/engine`) and saves to the same score API. It has its own `package.json` and lockfile, and is not one of the root workspaces, so that React Native stays out of the web build. `src/scene.ts` there is `apps/web/lib/scene.ts` redrawn with React Native Skia, so change how something looks in both.
+
+```
+cd apps/mobile
+npm install
+npm run typecheck
+npx expo start                                        # try it in Expo Go
+npx eas-cli build -p ios --profile production --auto-submit   # to TestFlight
+```
+
+The app talks to `https://koi.tethadam.com`. Set `EXPO_PUBLIC_API_URL` to use another server.
