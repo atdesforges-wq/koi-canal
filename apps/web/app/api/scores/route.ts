@@ -1,5 +1,6 @@
 import { TICKS_PER_SECOND, parseInputLog, replay } from "@koi/engine";
 import { findRun, rankOf, saveScore, topScores } from "@/lib/db";
+import { cleanName, isOffensive } from "@/lib/names";
 import { tooMany } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,7 @@ export async function POST(request: Request) {
 
   const name = typeof body?.name === "string" ? cleanName(body.name) : "";
   if (!name) return fail(400, "Enter a name.");
+  if (isOffensive(name)) return fail(400, "Please pick a different name.");
   const inputs = parseInputLog(body?.inputs);
   if (!inputs || typeof body?.runId !== "string") return fail(400, "The game record is not valid.");
 
@@ -46,9 +48,4 @@ export async function POST(request: Request) {
   const id = saveScore(body.runId, name, result.score, result.level, now);
   if (id === null) return fail(409, "This game was already saved.");
   return Response.json({ id, rank: rankOf(id), score: result.score, scores: topScores() }, { status: 201 });
-}
-
-function cleanName(raw: string): string {
-  const visible = raw.normalize("NFC").replace(/[\p{C}\p{Zl}\p{Zp}]/gu, "").replace(/\s+/g, " ").trim();
-  return [...visible].slice(0, 12).join("").trim();
 }
