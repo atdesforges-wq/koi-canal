@@ -26,18 +26,16 @@ Scores go into a SQLite file in `apps/web/data`. Set `DATA_DIR` to keep it somew
 
 ## Deploy on Coolify
 
-Each push to `main` runs the tests, then GitHub Actions builds the image and publishes it as `ghcr.io/atdesforges-wq/koi-canal:latest`. The server only downloads it, so a small one is enough.
+Coolify can build this repository itself, and deploy again on each push to `main`:
 
-1. **+ New**, choose **Docker Image**, and enter `ghcr.io/atdesforges-wq/koi-canal:latest`.
+1. **+ New**, choose this repository, and pick the **Dockerfile** build pack. Leave the base directory as `/`.
 2. Set **Ports Exposes** to `3000`.
 3. Under **Persistent Storage**, add a **Volume Mount** with the destination path `/data`. Without it, scores are lost at each deploy.
-4. Add your domain and deploy. Redeploy to pick up a newer image.
+4. Add your domain and deploy.
 
-The package has to be public on GitHub, or Coolify needs a login for `ghcr.io`. No environment variables are needed: `PORT` (3000) and `DATA_DIR` (`/data`) are already set.
+If the server is too small to build, let it download the image instead. GitHub Actions tests each push to `main` and publishes `ghcr.io/atdesforges-wq/koi-canal:latest`. Choose **Docker Image** in step 1 and enter that name. The package has to be public on GitHub, or Coolify needs a login for `ghcr.io`.
 
-The image has its own health check, on `/api/health`. Coolify uses it as long as the dashboard's **Healthcheck** is off. Run a single instance, because the scores are in one SQLite file.
-
-On a server with at least 2 cores you can have Coolify build the repository itself instead, with the **Dockerfile** build pack.
+No environment variables are needed: `PORT` (3000) and `DATA_DIR` (`/data`) are already set. The image has its own health check, on `/api/health`, which Coolify uses as long as the dashboard's **Healthcheck** is off. Run a single instance, because the scores are in one SQLite file.
 
 ## Score API
 
