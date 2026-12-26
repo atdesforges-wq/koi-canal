@@ -71,6 +71,7 @@ h1 { font-size: 1.5rem; }
   width: min(24rem, calc(100% - 2rem));
   padding: 1.4rem;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   justify-items: start;
   background: var(--sand);
@@ -80,7 +81,7 @@ h1 { font-size: 1.5rem; }
 }
 .card h2 { font-size: 1.7rem; }
 .card .hint { font-size: 0.9rem; color: var(--soft); }
-.card form { display: grid; gap: 0.35rem; width: 100%; }
+.card form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; width: 100%; }
 .card label { font-weight: 650; }
 .field { display: flex; gap: 0.5rem; }
 .field input {
@@ -182,4 +183,69 @@ a { color: inherit; text-underline-offset: 0.2em; }
   .tally { gap: 1rem; }
   .scores { padding-inline: 0; }
   .card { gap: 0.6rem; padding: 1rem; }
+}
+
+/* Touch screens get a pad with the arrows, sound and pause. It takes the place of the list during a game. */
+.pad { display: none; }
+@media (pointer: coarse) {
+  .pause, .active .controls, .active .scores { display: none; }
+  .garden { --pad: 7.5rem; }
+  .active .pad {
+    display: grid;
+    grid-template: 1fr 1fr / repeat(3, 1fr);
+    gap: 0.5rem;
+    width: calc(100% - 2rem);
+    max-width: 26.25rem;
+    min-height: var(--pad);
+    max-height: 11.5rem;
+    justify-self: center;
+    -webkit-touch-callout: none;
+  }
+  .pad button { min-height: 0; padding: 0; border-radius: 1rem; display: grid; place-items: center; }
+  .pad button:hover { background: var(--stone); }
+  .pad button:active { background: #fff; }
+  .pad .plain, .pad .plain:hover { background: none; }
+  .pad svg { width: 1.75rem; }
+
+  /* A thumb still tapping the pad when the game ends must not follow a link. */
+  [data-screen="over"] .links { animation: settle 1s; }
+}
+@keyframes settle { from, 99% { pointer-events: none; } }
+
+/* Upright: the lives, or the sound button between games, share the title's line. */
+@media (pointer: coarse) and (max-width: 899px), (pointer: coarse) and (max-aspect-ratio: 11/10), (pointer: coarse) and (max-height: 520px) {
+  .masthead { grid-template-columns: 1fr auto; align-items: center; gap: 0.25rem 1rem; }
+  .masthead .row { grid-area: 1 / 2; min-height: 2.75rem; }
+  .masthead .tally { grid-area: 2 / 1 / 3 / 3; }
+  .garden:not(.active) .lives { display: none; }
+}
+@media (pointer: coarse) and (max-width: 899px), (pointer: coarse) and (max-aspect-ratio: 11/10) {
+  .garden {
+    --board: min(100vw, calc((100dvh - 9.75rem - var(--pad) - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 21 / 22), 46rem);
+    grid-template-columns: 100%;
+    justify-items: center;
+  }
+  .masthead, .scores { width: 100%; max-width: 46rem; }
+  .board { width: var(--board); }
+  .card { width: min(24rem, 100vw - 2rem); }
+  .garden.active { height: 100dvh; padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); align-content: stretch; grid-template-rows: auto auto 1fr; }
+}
+@media (pointer: coarse) and (max-height: 620px) {
+  .card { padding: 0.9rem 1rem; gap: 0.6rem; font-size: 0.95rem; }
+}
+/* Beside the board: the pad sits at the bottom of the side column. */
+@media (pointer: coarse) and (min-width: 900px) and (min-aspect-ratio: 11/10) {
+  .active .pad { grid-column: 1; grid-row: 2; align-self: end; width: 100%; height: 11.5rem; }
+}
+@media (pointer: coarse) and (max-height: 520px) and (min-aspect-ratio: 11/10) {
+  .garden { grid-template-columns: minmax(12rem, 17rem) var(--board); grid-template-rows: auto 1fr; justify-items: stretch; row-gap: 0.75rem; }
+  .garden.active { height: 100dvh; grid-template-rows: auto 1fr; padding-bottom: 0.5rem; }
+  .garden { --board: calc((100dvh - 1rem) * 21 / 22); }
+  .masthead { padding-top: 0; }
+  .card { width: min(24rem, calc(100% - 2rem)); }
+  .masthead h1 { font-size: 1.5rem; }
+  .masthead .lives { flex-basis: auto; }
+  .masthead .tally { display: flex; gap: 1rem; }
+  .masthead .tally div:first-child dd { font-size: 1.35rem; }
+  .active .pad { grid-column: 1; grid-row: 2; align-self: end; width: 100%; height: 100%; }
 }

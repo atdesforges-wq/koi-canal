@@ -1,7 +1,7 @@
 "use client";
 
 import { DOWN, LEFT, RIGHT, RULES_VERSION, RecordedGame, TICKS_PER_SECOND, UP, type Dir } from "@koi/engine";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Scene } from "@/lib/scene";
 import { Sound } from "@/lib/sound";
 
@@ -163,11 +163,12 @@ export function KoiCanal() {
     };
   }, [setScreen]);
 
+  const steer = useCallback((dir: Dir) => {
+    if (screenRef.current === "playing") game.current!.steer(dir);
+  }, []);
+
   // Keyboard, and swipes anywhere on the page
   useEffect(() => {
-    const steer = (dir: Dir) => {
-      if (screenRef.current === "playing") game.current!.steer(dir);
-    };
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return;
       const dir = KEYS[e.code];
@@ -182,16 +183,33 @@ export function KoiCanal() {
         else void start();
       }
     };
-    let from: { id: number; x: number; y: number } | null = null;
-    const onDown = (e: PointerEvent) => { from = { id: e.pointerId, x: e.clientX, y: e.clientY }; };
+    let from: { id: number; x: number; y: number; arrow: string | null } | null = null;
+    // The pad's arrow under a point, as the number of its direction
+    const arrowAt = (x: number, y: number) =>
+      document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-dir]")?.dataset.dir ?? null;
+    const onDown = (e: PointerEvent) => {
+      const arrow = arrowAt(e.clientX, e.clientY);
+      if (arrow) steer(Number(arrow) as Dir);
+      from = { id: e.pointerId, x: e.clientX, y: e.clientY, arrow };
+    };
     const onMove = (e: PointerEvent) => {
       if (!from || e.pointerId !== from.id) return;
+      if (from.arrow) {
+        // A finger that slides from one arrow to another steers again.
+        const arrow = arrowAt(e.clientX, e.clientY);
+        if (arrow === from.arrow) return;
+        if (arrow) {
+          steer(Number(arrow) as Dir);
+          from = { id: e.pointerId, x: e.clientX, y: e.clientY, arrow };
+          return;
+        }
+      }
       const dx = e.clientX - from.x;
       const dy = e.clientY - from.y;
       if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE) return;
       steer(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? RIGHT : LEFT) : dy > 0 ? DOWN : UP);
       // Start again from here, so one long drag can steer through several turns.
-      from = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      from = { id: e.pointerId, x: e.clientX, y: e.clientY, arrow: null };
     };
     const onUp = () => { from = null; };
     window.addEventListener("keydown", onKey);
@@ -206,7 +224,7 @@ export function KoiCanal() {
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
     };
-  }, [start, toggleMute, togglePause]);
+  }, [start, steer, toggleMute, togglePause]);
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -246,7 +264,7 @@ export function KoiCanal() {
         <div className="row">
           <Lives count={hud.lives} />
           <div className="controls">
-            <button type="button" onClick={togglePause} disabled={!active}>
+            <button type="button" className="pause" onClick={togglePause} disabled={!active}>
               {screen === "paused" ? "Resume" : "Pause"}
             </button>
             <button type="button" onClick={toggleMute} aria-pressed={muted}>{muted ? "Sound off" : "Sound on"}</button>
@@ -264,7 +282,7 @@ export function KoiCanal() {
               {screen === "starting" ? "Filling the pond" : "Start swimming"}
             </button>
             <p className="hint keys">Steer with the arrow keys or WASD</p>
-            <p className="hint touch">Swipe anywhere to steer</p>
+            <p className="hint touch">Swipe anywhere, or use the arrows</p>
           </div>
         )}
         {screen === "paused" && (
@@ -295,6 +313,17 @@ export function KoiCanal() {
         )}
       </div>
 
+      {active && (
+        <div className="pad" role="group" aria-label="Controls">
+          <button type="button" className="plain" {...onTap(toggleMute)} aria-pressed={muted}>{muted ? "Sound off" : "Sound on"}</button>
+          <Arrow label="Up" dir={UP} turn={0} steer={steer} />
+          <button type="button" className="plain" {...onTap(togglePause)}>{screen === "paused" ? "Resume" : "Pause"}</button>
+          <Arrow label="Left" dir={LEFT} turn={270} steer={steer} />
+          <Arrow label="Down" dir={DOWN} turn={180} steer={steer} />
+          <Arrow label="Right" dir={RIGHT} turn={90} steer={steer} />
+        </div>
+      )}
+
       <section className="scores" aria-labelledby="scores-title">
         <h2 id="scores-title">Top scores</h2>
         {scores?.length ? (
@@ -312,6 +341,30 @@ export function KoiCanal() {
         <p className="links"><a href="/support">Support</a> <a href="/privacy">Privacy</a></p>
       </section>
     </main>
+  );
+}
+
+/**
+ * Acts when the finger lifts. Chrome sends no click for a tap that follows a swipe,
+ * and Pause has to work then too. The click is for presses without a pointer.
+ */
+function onTap(act: () => void) {
+  return {
+    onPointerUp: (e: ReactPointerEvent<HTMLElement>) => {
+      if (e.currentTarget.contains(document.elementFromPoint(e.clientX, e.clientY))) act();
+    },
+    onClick: (e: ReactMouseEvent) => { if (e.detail === 0) act(); },
+  };
+}
+
+/** Touches steer through the page's pointer events. Only a press without a pointer (a screen reader) needs the click. */
+function Arrow({ label, dir, turn, steer }: { label: string; dir: Dir; turn: number; steer: (dir: Dir) => void }) {
+  return (
+    <button type="button" aria-label={label} data-dir={dir} onClick={(e) => e.detail === 0 && steer(dir)}>
+      <svg viewBox="0 0 24 24" aria-hidden="true" style={{ rotate: `${turn}deg` }}>
+        <path d="M12 5 21 19H3z" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+      </svg>
+    </button>
   );
 }
 
