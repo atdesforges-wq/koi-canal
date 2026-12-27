@@ -4,7 +4,7 @@ import { store } from "./store";
 
 const LEADERBOARD = "com.prettythingsonline.koicanal.highscore";
 
-interface Change { player: string | null; asking: boolean }
+interface Change { player?: string | null; asking: boolean }
 declare class GameCenter extends NativeModule<{ onChange: (change: Change) => void }> {
   start(): Promise<void>;
   submit(score: number, leaderboard: string): Promise<void>;
@@ -32,10 +32,10 @@ export function useGameCenter(onAsk: () => void) {
   useEffect(() => {
     if (!native) return;
     const changes = native.addListener("onChange", (change) => {
-      player.current = change.player;
-      setSignedIn(change.player !== null);
+      player.current = change.player ?? null;
+      setSignedIn(player.current !== null);
       if (change.asking) onAsk();
-      if (change.player) void send(change.player, 0);
+      if (player.current) void send(player.current, 0);
     });
     native.start().catch(() => {});
     return () => changes.remove();
