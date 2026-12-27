@@ -8,8 +8,8 @@ public class GameCenterModule: Module {
     Events("onChange")
 
     // GameKit calls the handler again whenever the player signs in or out.
-    AsyncFunction("start") {
-      GKLocalPlayer.local.authenticateHandler = { [weak self] signIn, _ in
+    AsyncFunction("start") { [weak self] in
+      GKLocalPlayer.local.authenticateHandler = { signIn, _ in
         let player = GKLocalPlayer.local
         self?.sendEvent("onChange", [
           "player": player.isAuthenticated ? player.gamePlayerID : nil,
