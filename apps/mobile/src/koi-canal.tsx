@@ -1,6 +1,5 @@
 import { DOWN, LEFT, RIGHT, RecordedGame, TICKS_PER_SECOND, UP, type Dir } from "@koi/engine";
 import { DelaGothicOne_400Regular } from "@expo-google-fonts/dela-gothic-one/400Regular";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SkiaPictureView, useFont, type ISkiaViewApi } from "@shopify/react-native-skia";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -10,9 +9,11 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SERVER, ServerError, reportScore, requestRun, saveScore, topScores, type Score } from "./api";
+import { useGameCenter } from "./game-center";
 import { layoutFor } from "./layout";
 import { Scene, TEXT_SIZE } from "./scene";
 import { Sound } from "./sound";
+import { store } from "./store";
 import { color, font } from "./theme";
 import { Button, Card, Lives, Pad, Words } from "./ui";
 
@@ -26,11 +27,6 @@ const SWIPE = 16;
 /** How long the list ignores touches after a game, as thumbs may still be on the pad. */
 const SETTLE = 1000;
 const START_HUD: Hud = { score: 0, lives: 3, level: 1, ready: true };
-
-const store = {
-  get: (key: string) => AsyncStorage.getItem(`koi-canal.${key}`).catch(() => null),
-  set: (key: string, value: string) => void AsyncStorage.setItem(`koi-canal.${key}`, value).catch(() => {}),
-};
 
 export function KoiCanal() {
   const [scene] = useState(() => new Scene());
@@ -64,6 +60,12 @@ export function KoiCanal() {
     screenRef.current = next;
     setScreenState(next);
   }, []);
+
+  // Game Center may ask the player to sign in, over a game that has begun.
+  const pause = useCallback(() => {
+    if (screenRef.current === "playing") setScreen("paused");
+  }, [setScreen]);
+  const { signedIn, submit, show: showGameCenter } = useGameCenter(pause);
 
   const loadScores = useCallback(() => {
     setScoresFailed(false);
@@ -116,10 +118,10 @@ export function KoiCanal() {
   // Calls, notifications pulled down and the app switcher all pause the game.
   useEffect(() => {
     const change = AppState.addEventListener("change", (state) => {
-      if (state !== "active" && screenRef.current === "playing") setScreen("paused");
+      if (state !== "active") pause();
     });
     return () => change.remove();
-  }, [setScreen]);
+  }, [pause]);
 
   // The game loop
   useEffect(() => {
@@ -156,6 +158,7 @@ export function KoiCanal() {
           owed = 0;
           endedAt.current = now;
           setScreen("over");
+          submit(g.score);
           setBest((old) => {
             const top = Math.max(old, g.score);
             store.set("best", String(top));
@@ -177,7 +180,7 @@ export function KoiCanal() {
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [scene, setScreen, sound]);
+  }, [scene, setScreen, sound, submit]);
 
   // Swipes anywhere on the screen, buttons included
   const from = useRef<{ id: number; x: number; y: number } | null>(null);
@@ -304,7 +307,10 @@ export function KoiCanal() {
             ) : (
               <Words>The score server could not be reached when this game started, so it can’t go on the list.</Words>
             )}
-            <Button main label="Swim again" onPress={start} />
+            <View style={styles.choices}>
+              <Button main label="Swim again" onPress={start} />
+              {signedIn && <Button label="Game Center" onPress={showGameCenter} />}
+            </View>
           </Card>
         )}
       </View>
@@ -356,8 +362,9 @@ export function KoiCanal() {
         <Words>{scores ? "No scores yet. The first one is yours to set." : "Loading the list"}</Words>
       )}
       <View style={styles.links}>
-        <PageLink label="Privacy" page="privacy" />
-        <PageLink label="Support" page="support" />
+        {signedIn && <TextLink label="Game Center" onPress={showGameCenter} />}
+        <TextLink label="Privacy" onPress={() => openPage("privacy")} />
+        <TextLink label="Support" onPress={() => openPage("support")} />
       </View>
     </View>
   );
@@ -396,9 +403,11 @@ export function KoiCanal() {
   );
 }
 
-function PageLink({ label, page }: { label: string; page: string }) {
+const openPage = (page: string) => void Linking.openURL(`${SERVER}/${page}`);
+
+function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="link" hitSlop={8} onPress={() => void Linking.openURL(`${SERVER}/${page}`)} style={styles.link}>
+    <Pressable accessibilityRole="link" hitSlop={8} onPress={onPress} style={styles.link}>
       <Words style={styles.linkText}>{label}</Words>
     </Pressable>
   );
@@ -448,6 +457,7 @@ const styles = StyleSheet.create({
   signText: { fontFamily: font.display, fontSize: 17, lineHeight: 24, color: "#fff" },
   cardTitle: { fontFamily: font.display, fontSize: 27, lineHeight: 34 },
   hint: { fontSize: 14, lineHeight: 20, color: color.soft },
+  choices: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   form: { gap: 6, alignSelf: "stretch" },
   field: { flexDirection: "row", gap: 8 },
   input: {
@@ -473,7 +483,7 @@ const styles = StyleSheet.create({
   mine: { color: color.mine, fontFamily: font.bold },
   pressed: { opacity: 0.6 },
   below: { marginTop: 8 },
-  links: { flexDirection: "row", gap: 24, marginTop: 4 },
+  links: { flexDirection: "row", flexWrap: "wrap", columnGap: 24, marginTop: 4 },
   link: { minHeight: 44, justifyContent: "center" },
   linkText: { fontFamily: font.bold, textDecorationLine: "underline" },
   failed: { gap: 10, alignItems: "flex-start" },
