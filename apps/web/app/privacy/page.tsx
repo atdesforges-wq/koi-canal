@@ -7,7 +7,7 @@ export default function Privacy() {
     <main className="page">
       <p><a href="/">Koi Canal</a></p>
       <h1>Privacy policy</h1>
-      <p>In effect from December 26, 2026. It covers the Koi Canal app for iPhone and iPad and the game at koi.tethadam.com, both published by Pretty Things Online Inc.</p>
+      <p>In effect from December 27, 2026. It covers the Koi Canal app for iPhone and iPad and the game at koi.tethadam.com, both published by Pretty Things Online Inc.</p>
       <p>You can play without an account. There are no ads, no analytics and no tracking, and we don’t sell your data.</p>
 
       <h2>If you save a score</h2>
@@ -26,6 +26,9 @@ export default function Privacy() {
 
       <h2>On your device</h2>
       <p>Your best score, your sound setting and the last name you used are saved on your device. Deleting the app, or clearing the site’s data in your browser, removes them.</p>
+
+      <h2>Game Center</h2>
+      <p>If you are signed in to Game Center, the iPhone and iPad app sends your scores to Apple for its leaderboard, where other players can see them with your Game Center nickname. Apple handles that data under its own privacy policy. We don’t copy it to our server. A score that couldn’t be sent waits on your device, with your Game Center player ID, until it can be. You can play without Game Center.</p>
 
       <h2>Companies that help run the game</h2>
       <ul>
